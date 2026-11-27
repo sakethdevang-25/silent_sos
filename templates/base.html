@@ -1,0 +1,42 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Silent SOS{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    {% if request.user.is_authenticated %}
+<script>
+    window.sosUsername = "{{ request.user.username }}";
+</script>
+<script src="{% static 'js/global_sos_shake.js' %}"></script>
+{% endif %}
+    {% if request.path == '/login/' or request.path == '/register/' %}
+        <main class="centered-content no-sidebar">
+    {% else %}
+        <div class="layout">
+            <aside class="sidebar">
+                <h2>Silent SOS</h2>
+                <nav>
+                    <a href="{% url 'dashboard' %}">Dashboard</a>
+                    <a href="{% url 'manage_contacts' %}">Contacts</a>
+                    <a href="{% url 'sos_ui' %}">Trigger SOS</a>
+                    <a href="{% url 'logout' %}">Logout</a>
+                </nav>
+            </aside>
+            <main class="main-content">
+    {% endif %}
+
+                {% block content %}{% endblock %}
+
+    {% if request.path == '/login/' or request.path == '/register/' %}
+        </main>
+    {% else %}
+            </main>
+        </div>
+    {% endif %}
+</body>
+</html>

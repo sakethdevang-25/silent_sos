@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Trusted Contacts{% endblock %}
+{% block content %}
+<h2>Your Trusted Contacts</h2>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Add Contact</button>
+</form>
+
+<hr>
+
+{% if contacts %}
+<ul>
+    {% for contact in contacts %}
+    <li>
+        {{ contact.name }} - {{ contact.phone }} - {{ contact.email }}
+        <a href="{% url 'delete_contact' contact.id %}">Delete</a>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p>No contacts added yet.</p>
+{% endif %}
+{% endblock %}

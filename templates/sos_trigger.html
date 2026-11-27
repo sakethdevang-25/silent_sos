@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}Trigger SOS{% endblock %}
+{% block content %}
+<h2>Send SOS Alert</h2>
+
+<form method="post" action="/sos/" id="sos-form">
+    {% csrf_token %}
+    <input type="hidden" id="latitude" name="latitude">
+    <input type="hidden" id="longitude" name="longitude">
+    <input type="hidden" name="username" value="{{ request.user.username }}">
+    <!-- Start with empty message -->
+    <input type="hidden" id="gesture-message" name="message" value="">
+
+    <label>Username:</label><br>
+    <input type="text" value="{{ request.user.username }}" disabled><br><br>
+
+    <label>Message (optional):</label><br>
+    <textarea name="custom_message" id="custom-message" placeholder="You can still add a message..."></textarea><br><br>
+
+    <button type="submit" id="sosBtn" disabled>Send SOS</button>
+</form>
+
+<!-- Debug panel -->
+<div id="debug" style="background:#eee; padding:10px; margin-top:20px;">
+    <strong>Debug Output:</strong>
+</div>
+
+<script>
+function debugMessage(msg) {
+    const div = document.getElementById("debug");
+    div.innerHTML += "<p>" + msg + "</p>";
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    debugMessage("Page loaded, initializing...");
+
+    const latInput = document.getElementById('latitude');
+    const lonInput = document.getElementById('longitude');
+    const sosBtn = document.getElementById('sosBtn');
+
+    // Get location
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function (position) {
+            latInput.value = position.coords.latitude;
+            lonInput.value = position.coords.longitude;
+            sosBtn.disabled = false;
+            debugMessage("Location set: " + latInput.value + ", " + lonInput.value);
+        }, function (error) {
+            alert("Location access denied or unavailable.");
+            debugMessage("Location error: " + error.message);
+        }, {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0
+        });
+    } else {
+        alert("Geolocation is not supported by this browser.");
+        debugMessage("Geolocation not supported");
+    }
+
+    // iOS motion permission (not needed for Android, but safe to keep)
+    if (typeof DeviceMotionEvent.requestPermission === 'function') {
+        DeviceMotionEvent.requestPermission()
+            .then(permissionState => {
+                if (permissionState === 'granted') {
+                    debugMessage("Motion permission granted");
+                } else {
+                    debugMessage("Motion permission denied");
+                }
+            })
+            .catch(error => {
+                debugMessage("Motion permission error: " + error);
+            });
+    }
+
+    // Manual button click handler
+    sosBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        triggerSOS(false); // manual trigger
+    });
+});
+
+let lastX = null, lastY = null, lastZ = null;
+let shakeThreshold = 8; // lowered for Android sensitivity
+let shakeCooldown = false;
+
+function triggerSOS(isShake = false) {
+    const form = document.getElementById('sos-form');
+    const gestureMessage = document.getElementById('gesture-message');
+    const customMessage = document.getElementById('custom-message');
+
+    if (isShake) {
+        // Shake gesture → force message
+        gestureMessage.value = "Triggered by shake gesture";
+    } else {
+        // Manual submission → use custom message if provided
+        if (customMessage.value.trim()) {
+            gestureMessage.value = customMessage.value.trim();
+        } else {
+            gestureMessage.value = "Manual SOS Triggered";
+        }
+    }
+
+    debugMessage("Submitting SOS with message: " + gestureMessage.value);
+    if (form) {
+        form.submit();
+    }
+}
+
+window.addEventListener('devicemotion', function (event) {
+    debugMessage("Motion event received");
+
+    if (shakeCooldown) return;
+
+    const acc = event.accelerationIncludingGravity;
+    if (!acc) return;
+
+    if (lastX !== null && lastY !== null && lastZ !== null) {
+        let deltaX = Math.abs(lastX - acc.x);
+        let deltaY = Math.abs(lastY - acc.y);
+        let deltaZ = Math.abs(lastZ - acc.z);
+
+        debugMessage("Delta values: X=" + deltaX + " Y=" + deltaY + " Z=" + deltaZ);
+
+        if ((deltaX + deltaY + deltaZ) > shakeThreshold) {
+            shakeCooldown = true;
+            alert("Shake detected! Sending SOS...");
+            debugMessage("Shake detected! Triggering SOS...");
+            triggerSOS(true); // shake trigger
+
+            setTimeout(() => {
+                shakeCooldown = false;
+                debugMessage("Cooldown reset, ready for next shake");
+            }, 5000);
+        }
+    }
+
+    lastX = acc.x;
+    lastY = acc.y;
+    lastZ = acc.z;
+});
+navigator.geolocation.getCurrentPosition(
+    successCallback,
+    function (error) {
+        alert("Location access denied. Please enable location in browser and system settings.");
+        debugMessage("Location error: " + error.message);
+    }
+);
+</script>
+{% endblock %}

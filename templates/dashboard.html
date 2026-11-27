@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+<div class="dashboard-header">
+    <h1>Welcome, {{ request.user.username }}!</h1>
+    <p>Here are your recent SOS alerts and trusted contacts:</p>
+</div>
+
+<!-- SOS Alerts Section -->
+<h2>SOS Alerts</h2>
+{% if alerts %}
+<table class="alerts-table" border="1" cellpadding="6" cellspacing="0">
+    <tr>
+        <th>Time</th>
+        <th>Message</th>
+        <th>Location</th>
+    </tr>
+    {% for alert in alerts %}
+    <tr>
+        <td>{{ alert.timestamp|date:"Y-m-d H:i:s" }}</td>
+        <td>{{ alert.message }}</td>
+        <td>
+            {% if alert.latitude and alert.longitude %}
+                <a href="https://www.google.com/maps?q={{ alert.latitude }},{{ alert.longitude }}" target="_blank">
+                    {{ alert.latitude }}, {{ alert.longitude }}
+                </a>
+            {% else %}
+                No location
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>No alerts yet.</p>
+{% endif %}
+
+<!-- Trusted Contacts Section -->
+<h2>Trusted Contacts</h2>
+{% if contacts %}
+<table class="contacts-table" border="1" cellpadding="6" cellspacing="0">
+    <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Phone</th>
+    </tr>
+    {% for contact in contacts %}
+    <tr>
+        <td>{{ contact.name }}</td>
+        <td>{{ contact.email }}</td>
+        <td>{{ contact.phone }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>No trusted contacts added yet.</p>
+<h2>Add Trusted Contact</h2>
+<form method="post" action="{% url 'add_contact' %}">
+    {% csrf_token %}
+    <label>Name:</label><br>
+    <input type="text" name="name" required><br><br>
+
+    <label>Email:</label><br>
+    <input type="email" name="email"><br><br>
+
+    <label>Phone:</label><br>
+    <input type="text" name="phone"><br><br>
+
+    <button type="submit">Add Contact</button>
+</form>
+{% endif %}
+
+{% endblock %}
